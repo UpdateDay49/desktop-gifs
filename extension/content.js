@@ -15,8 +15,9 @@
       #${BUTTON_ID} {
         margin-left: 8px; padding: 8px 14px; border: 0; border-radius: 18px;
         background: #065fd4; color: white; font: 500 14px Roboto, Arial, sans-serif;
-        cursor: pointer;
+        cursor: pointer; white-space: nowrap;
       }
+      #${BUTTON_ID}[data-placement="comment"] { margin-left: 0; margin-right: 8px; }
       #${BUTTON_ID}:disabled { opacity: .65; cursor: wait; }
       #${BUTTON_ID}[data-state="success"] { background: #188038; }
       #${BUTTON_ID}[data-state="error"] { background: #b3261e; }
@@ -285,16 +286,42 @@
       .finally(() => { button.disabled = false; });
   }
 
+  function findCommentButtonTarget() {
+    const buttons = document.querySelector(
+      "ytd-commentbox #buttons, ytd-comment-simplebox-renderer #buttons"
+    );
+    const submit = buttons?.querySelector("#submit-button") || document.querySelector(
+      "ytd-commentbox #submit-button, ytd-comment-simplebox-renderer #submit-button"
+    );
+    if (!buttons && !submit) return null;
+    const target = buttons || submit.parentElement;
+    const cancel = target.querySelector("#cancel-button");
+    const before = cancel?.parentElement === target ? cancel :
+      submit?.parentElement === target ? submit : null;
+    return { target, before };
+  }
+
   function installButton() {
-    const target = document.querySelector("#top-level-buttons-computed");
-    if (!target || target.querySelector(`#${BUTTON_ID}`)) return;
+    const commentTarget = findCommentButtonTarget();
+    const target = commentTarget || {
+      target: document.querySelector("#top-level-buttons-computed"),
+      before: null
+    };
+    if (!target.target) return;
+
     addStyle();
-    const button = document.createElement("button");
-    button.id = BUTTON_ID;
-    button.type = "button";
-    button.textContent = "GIF";
-    button.addEventListener("click", () => openPicker(button));
-    target.append(button);
+    let button = document.getElementById(BUTTON_ID);
+    if (!button) {
+      button = document.createElement("button");
+      button.id = BUTTON_ID;
+      button.type = "button";
+      button.textContent = "GIF";
+      button.addEventListener("click", () => openPicker(button));
+    }
+
+    button.dataset.placement = commentTarget ? "comment" : "actions";
+    if (button.parentElement === target.target) return;
+    target.target.insertBefore(button, target.before);
   }
 
   const observer = new MutationObserver(installButton);

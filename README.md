@@ -22,6 +22,8 @@ manual ADB setup is needed.
    Select the folder that directly contains `manifest.json`, `background.js`,
    and `content.js`—not the project root and not an individual file. If Chrome
    says the manifest is missing, check that you selected this inner folder.
+   After loading, click the extension's **Reload** button and refresh the
+   YouTube video tab when you update the extension.
 4. Open a YouTube video, click **GIF**, search, select a GIF in the mirrored
    screen, and click **Post GIF**.
 
