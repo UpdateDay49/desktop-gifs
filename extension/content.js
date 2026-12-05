@@ -4,7 +4,10 @@
   const MODAL_ID = "yt-desktop-gif-modal";
 
   function currentVideoId() {
-    return new URL(location.href).searchParams.get("v");
+    const url = new URL(location.href);
+    const queryVideoId = url.searchParams.get("v");
+    if (queryVideoId) return queryVideoId;
+    return url.pathname.match(/^\/(?:shorts|live|embed)\/([A-Za-z0-9_-]{11})(?:\/|$)/)?.[1] || null;
   }
 
   function addStyle() {

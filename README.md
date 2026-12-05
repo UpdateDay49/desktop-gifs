@@ -24,8 +24,8 @@ manual ADB setup is needed.
    says the manifest is missing, check that you selected this inner folder.
    After loading, click the extension's **Reload** button and refresh the
    YouTube video tab when you update the extension.
-4. Open a YouTube video, click **GIF**, search, select a GIF in the mirrored
-   screen, and click **Post GIF**.
+4. Open a YouTube video or Short, click **GIF**, search, select a GIF in the
+   mirrored screen, and click **Post GIF**.
 
 If ADB sees more than one device, disconnect the extra device or create
 `config.json` from [config.example.json](./config.example.json) and set
