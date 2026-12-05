@@ -18,7 +18,10 @@ manual ADB setup is needed.
    No config file or API key is needed. The bridge finds Android Studio's ADB
    automatically and uses the only connected emulator. Keep this terminal open.
 3. In Chrome, open `chrome://extensions`, turn on **Developer mode**, choose
-   **Load unpacked**, and select this project's `extension` folder.
+   **Load unpacked**, and select the `extension/` folder inside the project.
+   Select the folder that directly contains `manifest.json`, `background.js`,
+   and `content.js`—not the project root and not an individual file. If Chrome
+   says the manifest is missing, check that you selected this inner folder.
 4. Open a YouTube video, click **GIF**, search, select a GIF in the mirrored
    screen, and click **Post GIF**.
 
