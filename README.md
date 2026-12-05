@@ -17,6 +17,7 @@ manual ADB setup is needed.
 
    No config file or API key is needed. The bridge finds Android Studio's ADB
    automatically and uses the only connected emulator. Keep this terminal open.
+   Visit [http://127.0.0.1:8765/](http://127.0.0.1:8765/) to confirm it is running.
 3. In Chrome, open `chrome://extensions`, turn on **Developer mode**, choose
    **Load unpacked**, and select the `extension/` folder inside the project.
    Select the folder that directly contains `manifest.json`, `background.js`,

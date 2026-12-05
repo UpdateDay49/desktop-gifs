@@ -11,6 +11,23 @@ func TestHTTPHandlerHealthAuthValidationAndCORS(t *testing.T) {
 	const key = "test-api-key-with-at-least-24-chars"
 	handler := NewHTTPHandler(key, NewController(Config{}, nil))
 
+	t.Run("root status route", func(t *testing.T) {
+		response := httptest.NewRecorder()
+		handler.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/", nil))
+		if response.Code != http.StatusOK ||
+			!strings.Contains(response.Body.String(), `"message":"YouTube GIF bridge is running"`) {
+			t.Fatalf("root response = %d %q", response.Code, response.Body.String())
+		}
+	})
+
+	t.Run("unknown paths remain not found", func(t *testing.T) {
+		response := httptest.NewRecorder()
+		handler.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/unknown", nil))
+		if response.Code != http.StatusNotFound {
+			t.Fatalf("unknown path status = %d, want 404", response.Code)
+		}
+	})
+
 	t.Run("health", func(t *testing.T) {
 		response := httptest.NewRecorder()
 		handler.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/api/v1/health", nil))

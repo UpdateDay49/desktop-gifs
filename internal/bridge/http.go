@@ -58,6 +58,16 @@ type pickerPostRequest struct {
 
 func NewHTTPHandler(apiKey string, controller *Controller) http.Handler {
 	mux := http.NewServeMux()
+	mux.HandleFunc("GET /", func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/" {
+			http.NotFound(w, r)
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]string{
+			"status":  "ok",
+			"message": "YouTube GIF bridge is running",
+		})
+	})
 	mux.HandleFunc("GET /api/v1/health", func(w http.ResponseWriter, _ *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 	})
