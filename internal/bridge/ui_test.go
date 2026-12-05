@@ -94,3 +94,29 @@ func TestWaitTapSurfacesDumpErrors(t *testing.T) {
 		t.Fatalf("waitTap() error = %v, want ADB failure", err)
 	}
 }
+
+func TestWaitTapCommentInputTargetsEditableField(t *testing.T) {
+	const tree = `<hierarchy>
+		<node text="Comments" content-desc="Comments" class="android.widget.TextView" bounds="[0,0][100,50]" clickable="false"/>
+		<node text="Comment..." content-desc="Comment..." class="android.widget.EditText" bounds="[70,523][1843,564]" clickable="true"/>
+	</hierarchy>`
+	var tapArgs []string
+	ui := uiAutomator{runADB: func(args ...string) ([]byte, error) {
+		if reflect.DeepEqual(args, []string{"shell", "uiautomator", "dump", "/sdcard/window.xml"}) {
+			return nil, nil
+		}
+		if reflect.DeepEqual(args, []string{"shell", "cat", "/sdcard/window.xml"}) {
+			return []byte(tree), nil
+		}
+		tapArgs = append([]string(nil), args...)
+		return nil, nil
+	}}
+
+	if err := ui.waitTapCommentInput(context.Background(), time.Second); err != nil {
+		t.Fatalf("waitTapCommentInput() error = %v", err)
+	}
+	want := []string{"shell", "input", "tap", "956", "543"}
+	if !reflect.DeepEqual(tapArgs, want) {
+		t.Fatalf("ADB tap args = %#v, want %#v", tapArgs, want)
+	}
+}

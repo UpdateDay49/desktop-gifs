@@ -237,11 +237,13 @@ func (c *Controller) openGIFPicker(ctx context.Context, serial, videoID string) 
 	ui := uiAutomator{runADB: func(args ...string) ([]byte, error) {
 		return c.runADB(ctx, serial, args...)
 	}}
-	if err := ui.waitTap(ctx, "comment", 25*time.Second); err != nil {
-		return fmt.Errorf("open video comments: %w", err)
-	}
-	if err := ui.waitTap(ctx, "add a comment", 12*time.Second); err != nil {
-		return fmt.Errorf("open comment composer: %w", err)
+	if err := ui.waitTapCommentInput(ctx, 2*time.Second); err != nil {
+		if err := ui.waitTapCommentEntry(ctx, 25*time.Second); err != nil {
+			return fmt.Errorf("open video comments: %w", err)
+		}
+		if err := ui.waitTapCommentInput(ctx, 12*time.Second); err != nil {
+			return fmt.Errorf("open comment composer: %w", err)
+		}
 	}
 	if err := ui.waitTap(ctx, "gif", 8*time.Second); err != nil {
 		if errors.Is(err, errUINodeNotFound) {

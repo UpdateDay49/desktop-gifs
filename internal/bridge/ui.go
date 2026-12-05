@@ -53,6 +53,37 @@ func (u uiAutomator) dump() ([]uiNode, error) {
 }
 
 func (u uiAutomator) waitTap(ctx context.Context, needle string, timeout time.Duration) error {
+	needle = strings.ToLower(needle)
+	return u.waitTapMatching(ctx, needle, timeout, func(node uiNode) bool {
+		return node.Bounds != "" && strings.Contains(nodeText(node), needle)
+	})
+}
+
+func (u uiAutomator) waitTapCommentInput(ctx context.Context, timeout time.Duration) error {
+	return u.waitTapMatching(ctx, "comment input", timeout, func(node uiNode) bool {
+		label := strings.ToLower(node.Text + " " + node.Description + " " + node.ResourceID)
+		return node.Bounds != "" &&
+			strings.EqualFold(node.Class, "android.widget.EditText") &&
+			strings.Contains(label, "comment")
+	})
+}
+
+func (u uiAutomator) waitTapCommentEntry(ctx context.Context, timeout time.Duration) error {
+	return u.waitTapMatching(ctx, "comments entry", timeout, func(node uiNode) bool {
+		if node.Bounds == "" || !strings.EqualFold(node.Clickable, "true") {
+			return false
+		}
+		for _, label := range []string{node.Text, node.Description} {
+			label = strings.ToLower(strings.TrimSpace(label))
+			if label == "comment" || label == "comments" || strings.HasPrefix(label, "comments ") {
+				return true
+			}
+		}
+		return strings.Contains(strings.ToLower(node.ResourceID), "comment_entry")
+	})
+}
+
+func (u uiAutomator) waitTapMatching(ctx context.Context, label string, timeout time.Duration, matches func(uiNode) bool) error {
 	deadline := time.Now().Add(timeout)
 	var lastErr error
 	for time.Now().Before(deadline) {
@@ -62,9 +93,7 @@ func (u uiAutomator) waitTap(ctx context.Context, needle string, timeout time.Du
 		nodes, err := u.dump()
 		if err != nil {
 			lastErr = err
-		} else if target := findNode(nodes, func(node uiNode) bool {
-			return node.Bounds != "" && strings.Contains(nodeText(node), strings.ToLower(needle))
-		}); target != nil {
+		} else if target := findNode(nodes, matches); target != nil {
 			if err := u.tap(target.Bounds); err == nil {
 				return nil
 			} else {
@@ -78,9 +107,9 @@ func (u uiAutomator) waitTap(ctx context.Context, needle string, timeout time.Du
 		}
 	}
 	if lastErr != nil {
-		return fmt.Errorf("waiting for %q: %w", needle, lastErr)
+		return fmt.Errorf("waiting for %q: %w", label, lastErr)
 	}
-	return fmt.Errorf("%w: %q", errUINodeNotFound, needle)
+	return fmt.Errorf("%w: %q", errUINodeNotFound, label)
 }
 
 func (u uiAutomator) waitTapFirstGIF(ctx context.Context, timeout time.Duration) error {

@@ -65,6 +65,7 @@
         display: block; max-width: 100%; max-height: 61vh; object-fit: contain;
         cursor: crosshair;
       }
+      #${MODAL_ID} .ytgif-screen[hidden] { display: none; }
       #${MODAL_ID} .ytgif-comment { display: flex; align-items: center; gap: 10px; }
       #${MODAL_ID} .ytgif-comment label { white-space: nowrap; }
       #${MODAL_ID} .ytgif-footer {
@@ -121,7 +122,7 @@
         </form>
         <p class="ytgif-status" role="status" aria-live="polite">Opening the Android GIF picker…</p>
         <div class="ytgif-screen-wrap">
-          <img class="ytgif-screen" alt="Mirrored Android YouTube GIF picker">
+          <img class="ytgif-screen" alt="Mirrored Android YouTube GIF picker" hidden>
         </div>
         <div class="ytgif-row">
           <button type="button" data-action="refresh">Refresh screen</button>
@@ -164,6 +165,7 @@
       state.sessionId = snapshot.sessionId;
       state.width = snapshot.width;
       state.height = snapshot.height;
+      image.hidden = false;
       image.src = `data:image/png;base64,${snapshot.image}`;
       image.dataset.selectionReady = String(snapshot.selectionReady);
       image.alt = `Android YouTube GIF picker, ${snapshot.width} by ${snapshot.height}`;
