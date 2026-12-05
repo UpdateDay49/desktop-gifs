@@ -120,3 +120,84 @@ func TestWaitTapCommentInputTargetsEditableField(t *testing.T) {
 		t.Fatalf("ADB tap args = %#v, want %#v", tapArgs, want)
 	}
 }
+
+func TestWaitTapCommentInputFindsYouTubeFooterPlaceholder(t *testing.T) {
+	const tree = `<hierarchy>
+		<node resource-id="com.google.android.youtube:id/footer" bounds="[1344,1028][1920,1087]">
+			<node text="🤔 Reminds me of…" content-desc="🤔 Reminds me of…" class="android.widget.EditText" bounds="[1372,1038][1893,1076]"/>
+		</node>
+	</hierarchy>`
+	var tapArgs []string
+	ui := uiAutomator{runADB: func(args ...string) ([]byte, error) {
+		if reflect.DeepEqual(args, []string{"shell", "uiautomator", "dump", "/sdcard/window.xml"}) {
+			return nil, nil
+		}
+		if reflect.DeepEqual(args, []string{"shell", "cat", "/sdcard/window.xml"}) {
+			return []byte(tree), nil
+		}
+		tapArgs = append([]string(nil), args...)
+		return nil, nil
+	}}
+
+	if err := ui.waitTapCommentInput(context.Background(), time.Second); err != nil {
+		t.Fatalf("waitTapCommentInput() error = %v", err)
+	}
+	want := []string{"shell", "input", "tap", "1632", "1057"}
+	if !reflect.DeepEqual(tapArgs, want) {
+		t.Fatalf("ADB tap args = %#v, want %#v", tapArgs, want)
+	}
+}
+
+func TestWaitTapCommentInputFindsCommentBottomSheet(t *testing.T) {
+	const tree = `<hierarchy>
+		<node resource-id="com.google.android.youtube:id/design_bottom_sheet" bounds="[0,514][1920,626]">
+			<node class="android.widget.ScrollView" bounds="[70,523][1843,564]">
+				<node text="🤔 Reminds me of…" content-desc="🤔 Reminds me of…" class="android.widget.EditText" bounds="[70,523][1843,564]"/>
+			</node>
+		</node>
+	</hierarchy>`
+	var tapArgs []string
+	ui := uiAutomator{runADB: func(args ...string) ([]byte, error) {
+		if reflect.DeepEqual(args, []string{"shell", "uiautomator", "dump", "/sdcard/window.xml"}) {
+			return nil, nil
+		}
+		if reflect.DeepEqual(args, []string{"shell", "cat", "/sdcard/window.xml"}) {
+			return []byte(tree), nil
+		}
+		tapArgs = append([]string(nil), args...)
+		return nil, nil
+	}}
+
+	if err := ui.waitTapCommentInput(context.Background(), time.Second); err != nil {
+		t.Fatalf("waitTapCommentInput() error = %v", err)
+	}
+	want := []string{"shell", "input", "tap", "956", "543"}
+	if !reflect.DeepEqual(tapArgs, want) {
+		t.Fatalf("ADB tap args = %#v, want %#v", tapArgs, want)
+	}
+}
+
+func TestTapCommentPreviewUsesWatchInfoPanelBounds(t *testing.T) {
+	const tree = `<hierarchy>
+		<node resource-id="com.google.android.youtube:id/watch_info_panel" bounds="[0,788][1344,1087]"/>
+	</hierarchy>`
+	var tapArgs []string
+	ui := uiAutomator{runADB: func(args ...string) ([]byte, error) {
+		if reflect.DeepEqual(args, []string{"shell", "uiautomator", "dump", "/sdcard/window.xml"}) {
+			return nil, nil
+		}
+		if reflect.DeepEqual(args, []string{"shell", "cat", "/sdcard/window.xml"}) {
+			return []byte(tree), nil
+		}
+		tapArgs = append([]string(nil), args...)
+		return nil, nil
+	}}
+
+	if err := ui.tapCommentPreview(); err != nil {
+		t.Fatalf("tapCommentPreview() error = %v", err)
+	}
+	want := []string{"shell", "input", "tap", "672", "1027"}
+	if !reflect.DeepEqual(tapArgs, want) {
+		t.Fatalf("ADB tap args = %#v, want %#v", tapArgs, want)
+	}
+}

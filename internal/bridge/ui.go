@@ -60,12 +60,7 @@ func (u uiAutomator) waitTap(ctx context.Context, needle string, timeout time.Du
 }
 
 func (u uiAutomator) waitTapCommentInput(ctx context.Context, timeout time.Duration) error {
-	return u.waitTapMatching(ctx, "comment input", timeout, func(node uiNode) bool {
-		label := strings.ToLower(node.Text + " " + node.Description + " " + node.ResourceID)
-		return node.Bounds != "" &&
-			strings.EqualFold(node.Class, "android.widget.EditText") &&
-			strings.Contains(label, "comment")
-	})
+	return u.waitTapNode(ctx, "comment input", timeout, findCommentInput)
 }
 
 func (u uiAutomator) waitTapCommentEntry(ctx context.Context, timeout time.Duration) error {
@@ -84,6 +79,12 @@ func (u uiAutomator) waitTapCommentEntry(ctx context.Context, timeout time.Durat
 }
 
 func (u uiAutomator) waitTapMatching(ctx context.Context, label string, timeout time.Duration, matches func(uiNode) bool) error {
+	return u.waitTapNode(ctx, label, timeout, func(nodes []uiNode) *uiNode {
+		return findNode(nodes, matches)
+	})
+}
+
+func (u uiAutomator) waitTapNode(ctx context.Context, label string, timeout time.Duration, find func([]uiNode) *uiNode) error {
 	deadline := time.Now().Add(timeout)
 	var lastErr error
 	for time.Now().Before(deadline) {
@@ -93,7 +94,7 @@ func (u uiAutomator) waitTapMatching(ctx context.Context, label string, timeout 
 		nodes, err := u.dump()
 		if err != nil {
 			lastErr = err
-		} else if target := findNode(nodes, matches); target != nil {
+		} else if target := find(nodes); target != nil {
 			if err := u.tap(target.Bounds); err == nil {
 				return nil
 			} else {
@@ -110,6 +111,33 @@ func (u uiAutomator) waitTapMatching(ctx context.Context, label string, timeout 
 		return fmt.Errorf("waiting for %q: %w", label, lastErr)
 	}
 	return fmt.Errorf("%w: %q", errUINodeNotFound, label)
+}
+
+func (u uiAutomator) tapCommentPreview() error {
+	nodes, err := u.dump()
+	if err != nil {
+		return err
+	}
+	panel := findNode(nodes, func(node uiNode) bool {
+		return strings.HasSuffix(node.ResourceID, "id/watch_info_panel")
+	})
+	if panel == nil {
+		return errors.New("YouTube comments preview was not found on screen")
+	}
+	bounds, err := parseBounds(panel.Bounds)
+	if err != nil {
+		return err
+	}
+	width, height := bounds[2]-bounds[0], bounds[3]-bounds[1]
+	if width < height*2 || height < 100 {
+		return errors.New("YouTube comments preview is not visible in this layout")
+	}
+	x := bounds[0] + width/2
+	y := bounds[1] + height*4/5
+	if _, err := u.runADB("shell", "input", "tap", strconv.Itoa(x), strconv.Itoa(y)); err != nil {
+		return fmt.Errorf("tap YouTube comments preview: %w", err)
+	}
+	return nil
 }
 
 func (u uiAutomator) waitTapFirstGIF(ctx context.Context, timeout time.Duration) error {
@@ -203,6 +231,29 @@ func findNode(nodes []uiNode, match func(uiNode) bool) *uiNode {
 			return &nodes[i]
 		}
 		if nested := findNode(nodes[i].Children, match); nested != nil {
+			return nested
+		}
+	}
+	return nil
+}
+
+func findCommentInput(nodes []uiNode) *uiNode {
+	for i := range nodes {
+		node := &nodes[i]
+		label := strings.ToLower(node.Text + " " + node.Description + " " + node.ResourceID)
+		if node.Bounds != "" && strings.EqualFold(node.Class, "android.widget.EditText") &&
+			strings.Contains(label, "comment") {
+			return node
+		}
+		if strings.HasSuffix(node.ResourceID, "id/footer") ||
+			strings.HasSuffix(node.ResourceID, "id/design_bottom_sheet") {
+			if input := findNode(node.Children, func(child uiNode) bool {
+				return child.Bounds != "" && strings.EqualFold(child.Class, "android.widget.EditText")
+			}); input != nil {
+				return input
+			}
+		}
+		if nested := findCommentInput(node.Children); nested != nil {
 			return nested
 		}
 	}
