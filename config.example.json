@@ -1,0 +1,13 @@
+{
+  "listen_addr": "127.0.0.1:8765",
+  "api_key": "replace-with-a-long-random-secret",
+  "adb_path": "adb",
+  "adapter": "waydroid",
+  "adb_serial": "",
+  "adb_connect": "",
+  "start_timeout_seconds": 180,
+  "idle_timeout_seconds": 180,
+  "launch_command": [],
+  "start_commands": [],
+  "stop_commands": []
+}
