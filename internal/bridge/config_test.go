@@ -1,18 +1,33 @@
 package bridge
 
-import "testing"
+import (
+	"path/filepath"
+	"testing"
+)
+
+func TestLoadConfigUsesSimpleDefaultsWhenFileIsMissing(t *testing.T) {
+	cfg, err := LoadConfig(filepath.Join(t.TempDir(), "config.json"))
+	if err != nil {
+		t.Fatalf("LoadConfig() error = %v", err)
+	}
+	if cfg.ListenAddr != "127.0.0.1:8765" || cfg.ADBPath == "" || cfg.Adapter != "custom" {
+		t.Fatalf("unexpected defaults: %+v", cfg)
+	}
+	if cfg.APIKey != "" {
+		t.Fatalf("default API key = %q, want empty", cfg.APIKey)
+	}
+}
 
 func TestConfigValidateRequiresLoopbackAndBlueStacksCommands(t *testing.T) {
 	base := Config{
 		ListenAddr:          "127.0.0.1:8765",
-		APIKey:              "a-valid-test-api-key-with-32-chars",
 		ADBPath:             "adb",
-		Adapter:             "waydroid",
+		Adapter:             "custom",
 		StartTimeoutSeconds: 180,
 		IdleTimeoutSeconds:  180,
 	}
 	if err := base.Validate(); err != nil {
-		t.Fatalf("valid Waydroid config: %v", err)
+		t.Fatalf("valid default config: %v", err)
 	}
 
 	nonLoopback := base

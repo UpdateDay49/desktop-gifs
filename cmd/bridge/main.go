@@ -16,7 +16,7 @@ import (
 )
 
 func main() {
-	configPath := flag.String("config", "config.json", "Path to bridge configuration")
+	configPath := flag.String("config", "config.json", "Optional advanced bridge configuration")
 	flag.Parse()
 
 	cfg, err := bridge.LoadConfig(*configPath)

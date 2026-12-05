@@ -13,6 +13,8 @@ import (
 
 var videoIDPattern = regexp.MustCompile(`^[A-Za-z0-9_-]{11}$`)
 
+const extensionOrigin = "chrome-extension://gpahomcaiienihogdehmhogapcheadha"
+
 type postRequest struct {
 	VideoID     string `json:"videoId"`
 	CommentText string `json:"commentText"`
@@ -182,7 +184,7 @@ func NewHTTPHandler(apiKey string, controller *Controller) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		origin := r.Header.Get("Origin")
 		if origin != "" {
-			if !strings.HasPrefix(origin, "chrome-extension://") {
+			if origin != extensionOrigin {
 				writeError(w, http.StatusForbidden, "request origin is not allowed")
 				return
 			}
@@ -192,7 +194,7 @@ func NewHTTPHandler(apiKey string, controller *Controller) http.Handler {
 			w.Header().Set("Access-Control-Allow-Headers", "Content-Type, X-API-Key")
 		}
 		if r.Method == http.MethodOptions {
-			if origin == "" || !strings.HasPrefix(origin, "chrome-extension://") {
+			if origin != extensionOrigin {
 				writeError(w, http.StatusForbidden, "request origin is not allowed")
 				return
 			}
@@ -205,6 +207,14 @@ func NewHTTPHandler(apiKey string, controller *Controller) http.Handler {
 
 func requireAPIKey(apiKey string, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Origin") == extensionOrigin {
+			next.ServeHTTP(w, r)
+			return
+		}
+		if apiKey == "" {
+			writeError(w, http.StatusForbidden, "request must come from the YouTube GIF extension")
+			return
+		}
 		if subtle.ConstantTimeCompare([]byte(r.Header.Get("X-API-Key")), []byte(apiKey)) != 1 {
 			writeError(w, http.StatusUnauthorized, "invalid API key")
 			return

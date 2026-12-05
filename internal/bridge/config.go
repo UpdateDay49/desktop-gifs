@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"net"
 	"os"
+	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 	"time"
@@ -28,6 +30,13 @@ type Config struct {
 func LoadConfig(path string) (Config, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
+		if errors.Is(err, os.ErrNotExist) {
+			cfg := defaultConfig()
+			if err := cfg.Validate(); err != nil {
+				return Config{}, err
+			}
+			return cfg, nil
+		}
 		return Config{}, fmt.Errorf("read config %q: %w", path, err)
 	}
 	var cfg Config
@@ -38,10 +47,10 @@ func LoadConfig(path string) (Config, error) {
 		cfg.ListenAddr = "127.0.0.1:8765"
 	}
 	if cfg.ADBPath == "" {
-		cfg.ADBPath = "adb"
+		cfg.ADBPath = findADB()
 	}
 	if cfg.Adapter == "" {
-		cfg.Adapter = "waydroid"
+		cfg.Adapter = "custom"
 	}
 	if cfg.StartTimeoutSeconds == 0 {
 		cfg.StartTimeoutSeconds = 180
@@ -55,6 +64,47 @@ func LoadConfig(path string) (Config, error) {
 	return cfg, nil
 }
 
+func defaultConfig() Config {
+	return Config{
+		ListenAddr:          "127.0.0.1:8765",
+		ADBPath:             findADB(),
+		Adapter:             "custom",
+		StartTimeoutSeconds: 180,
+		IdleTimeoutSeconds:  180,
+	}
+}
+
+func findADB() string {
+	executable := "adb"
+	if runtime.GOOS == "windows" {
+		executable = "adb.exe"
+	}
+	var sdkRoots []string
+	for _, name := range []string{"ANDROID_SDK_ROOT", "ANDROID_HOME"} {
+		if value := os.Getenv(name); value != "" {
+			sdkRoots = append(sdkRoots, value)
+		}
+	}
+	if runtime.GOOS == "windows" {
+		if localAppData := os.Getenv("LOCALAPPDATA"); localAppData != "" {
+			sdkRoots = append(sdkRoots, filepath.Join(localAppData, "Android", "Sdk"))
+		}
+	} else if home, err := os.UserHomeDir(); err == nil {
+		if runtime.GOOS == "darwin" {
+			sdkRoots = append(sdkRoots, filepath.Join(home, "Library", "Android", "sdk"))
+		} else {
+			sdkRoots = append(sdkRoots, filepath.Join(home, "Android", "Sdk"))
+		}
+	}
+	for _, root := range sdkRoots {
+		candidate := filepath.Join(root, "platform-tools", executable)
+		if info, err := os.Stat(candidate); err == nil && !info.IsDir() {
+			return candidate
+		}
+	}
+	return "adb"
+}
+
 func (c Config) Validate() error {
 	host, portText, err := net.SplitHostPort(c.ListenAddr)
 	if err != nil || (host != "localhost" && host != "127.0.0.1" && host != "::1") {
@@ -64,7 +114,7 @@ func (c Config) Validate() error {
 	if err != nil || port < 1 || port > 65535 {
 		return errors.New("listen_addr must include a valid TCP port")
 	}
-	if len(c.APIKey) < 24 || strings.ContainsAny(c.APIKey, "\r\n") || c.APIKey == "replace-with-a-long-random-secret" {
+	if c.APIKey != "" && (len(c.APIKey) < 24 || strings.ContainsAny(c.APIKey, "\r\n") || c.APIKey == "replace-with-a-long-random-secret") {
 		return errors.New("api_key must contain at least 24 characters and no newlines")
 	}
 	if c.Adapter != "waydroid" && c.Adapter != "bluestacks" && c.Adapter != "custom" {

@@ -51,14 +51,56 @@ func TestHTTPHandlerHealthAuthValidationAndCORS(t *testing.T) {
 
 	t.Run("allow extension preflight", func(t *testing.T) {
 		request := httptest.NewRequest(http.MethodOptions, "/api/v1/post", nil)
-		request.Header.Set("Origin", "chrome-extension://abcdefghijklmnop")
+		request.Header.Set("Origin", extensionOrigin)
 		response := httptest.NewRecorder()
 		handler.ServeHTTP(response, request)
 		if response.Code != http.StatusNoContent {
 			t.Fatalf("status = %d, want 204", response.Code)
 		}
-		if got := response.Header().Get("Access-Control-Allow-Origin"); got != "chrome-extension://abcdefghijklmnop" {
+		if got := response.Header().Get("Access-Control-Allow-Origin"); got != extensionOrigin {
 			t.Fatalf("allow-origin = %q", got)
+		}
+	})
+
+	t.Run("reject other extension origins", func(t *testing.T) {
+		request := httptest.NewRequest(http.MethodGet, "/api/v1/health", nil)
+		request.Header.Set("Origin", "chrome-extension://anotherextensionid")
+		response := httptest.NewRecorder()
+		handler.ServeHTTP(response, request)
+		if response.Code != http.StatusForbidden {
+			t.Fatalf("status = %d, want 403", response.Code)
+		}
+	})
+
+	t.Run("default config only accepts extension requests", func(t *testing.T) {
+		defaultHandler := NewHTTPHandler("", NewController(Config{}, nil))
+
+		request := httptest.NewRequest(http.MethodPost, "/api/v1/picker/start",
+			strings.NewReader(`{"videoId":"invalid"}`))
+		response := httptest.NewRecorder()
+		defaultHandler.ServeHTTP(response, request)
+		if response.Code != http.StatusForbidden {
+			t.Fatalf("request without extension origin: status = %d, want 403", response.Code)
+		}
+
+		request = httptest.NewRequest(http.MethodPost, "/api/v1/picker/start",
+			strings.NewReader(`{"videoId":"invalid"}`))
+		request.Header.Set("Origin", extensionOrigin)
+		response = httptest.NewRecorder()
+		defaultHandler.ServeHTTP(response, request)
+		if response.Code != http.StatusBadRequest || !strings.Contains(response.Body.String(), "videoId") {
+			t.Fatalf("extension request validation = %d %q", response.Code, response.Body.String())
+		}
+	})
+
+	t.Run("extension works when optional CLI API key is configured", func(t *testing.T) {
+		request := httptest.NewRequest(http.MethodPost, "/api/v1/picker/start",
+			strings.NewReader(`{"videoId":"invalid"}`))
+		request.Header.Set("Origin", extensionOrigin)
+		response := httptest.NewRecorder()
+		handler.ServeHTTP(response, request)
+		if response.Code != http.StatusBadRequest || !strings.Contains(response.Body.String(), "videoId") {
+			t.Fatalf("extension request validation = %d %q", response.Code, response.Body.String())
 		}
 	})
 

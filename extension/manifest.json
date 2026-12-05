@@ -1,13 +1,12 @@
 {
   "manifest_version": 3,
   "name": "YouTube Desktop GIF",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Use YouTube's Android Tenor GIF picker from the desktop video page.",
-  "permissions": ["storage"],
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAp3l0SvPdvO/twH9jxHGnh+Fy1gsdHfgkXCd1oPvqqQdNeiQ+0tx9AmNqkZy1kjk8vIEbZwWCg/hEbVdbFNrmL+STneHv0evYWGjDVNpMoyeUzUUHzmcpSci8HYQmWdXWII9xxEPPDSL8nMYgHjETcqKGxNnmbcRBuYVXSoQB+RcvObtYNvKh/DRX8do/X/PoH025mrGsfVW7kfhf701s4VxVsOjDnoF46OOBrJ482hYAuf0hAHCpKLVhiOraIelDsV2c1MO5pbJgrgY7I+Mt4Itn1GsolTLb6Reap3BOCHXQt0BGa9n/FlZwQAQ5fUWwQDt5lYOejHPymzqpZmMBeQIDAQAB",
   "host_permissions": [
     "https://www.youtube.com/*",
-    "http://127.0.0.1:8765/*",
-    "http://localhost:8765/*"
+    "http://127.0.0.1:8765/*"
   ],
   "background": {
     "service_worker": "background.js"
@@ -18,6 +17,5 @@
       "js": ["content.js"],
       "run_at": "document_idle"
     }
-  ],
-  "options_page": "options.html"
+  ]
 }

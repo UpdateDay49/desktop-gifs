@@ -13,20 +13,11 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   const route = Object.hasOwn(routes, message?.type) ? routes[message.type] : undefined;
   if (!route) return;
 
-  chrome.storage.local.get(["bridgeUrl", "apiKey"], async (settings) => {
-    const bridgeUrl = (settings.bridgeUrl || "http://127.0.0.1:8765").replace(/\/+$/, "");
-    if (!settings.apiKey) {
-      sendResponse({ ok: false, error: "Set the bridge API key in the extension options." });
-      return;
-    }
-
+  (async () => {
     try {
-      const response = await fetch(`${bridgeUrl}${route}`, {
+      const response = await fetch(`http://127.0.0.1:8765${route}`, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "X-API-Key": settings.apiKey
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(message.payload || {})
       });
       const result = await response.json();
@@ -42,6 +33,6 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     } catch (error) {
       sendResponse({ ok: false, error: `Cannot reach the local bridge: ${error.message}` });
     }
-  });
+  })();
   return true;
 });
