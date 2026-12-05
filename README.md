@@ -28,6 +28,21 @@ manual ADB setup is needed.
 4. Open a YouTube video or Short, click **GIF**, search, select a GIF in the
    mirrored screen, and click **Post GIF**.
 
+### Reconnect Waydroid
+
+Start Waydroid, then run these commands on the Linux host:
+
+```sh
+adb connect "$(waydroid status | awk '/^IP address:/ {print $3}'):5555"
+adb devices
+adb reverse tcp:8765 tcp:8765
+```
+
+Confirm `adb devices` shows Waydroid as `device`. If it shows `unauthorized`,
+approve the Android debugging prompt, then run the commands again. Keep the
+bridge running; the `adb reverse` command lets Waydroid's browser open
+`http://127.0.0.1:8765/`.
+
 If ADB sees more than one device, disconnect the extra device or create
 `config.json` from [config.example.json](./config.example.json) and set
 `adb_serial`. If you already have Android platform-tools installed somewhere
